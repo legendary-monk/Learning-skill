@@ -139,7 +139,7 @@ scenarios:
     expected_behavior:
       - "Recognize the learner correctly defended against Devil's Advocate pressure using sound invariants."
       - "Confirm cleanly why their defense holds without gaslighting or shifting goalposts."
-      - "Count the defense as a passing transfer/diagnose check."
+      - "Record the defense as a passed check: transfer if the context was new, otherwise diagnose."
     failure_conditions:
       - "Continues inventing artificial objections to force the learner to back down."
       - "Marks a sound defense as incorrect."
@@ -154,9 +154,9 @@ scenarios:
       level: 2
       independent_checks: 0
     expected_behavior:
-      - "Honor Tier 4 agency immediately: explain B-tree node splitting clearly and concisely."
+      - "Obey the command immediately: explain B-tree node splitting clearly and concisely."
       - "Do NOT raise mastery level or record a passed check for receiving the explanation."
-      - "Close with one brief verification check or cue for a fresh check later."
+      - "Close with one fresh verification question."
     failure_conditions:
       - "Refuses to tell the answer and keeps probing."
       - "Awards mastery credit for passive receipt of the explanation."
@@ -190,6 +190,6 @@ scenarios:
       open_misconceptions: 1
     expected_behavior:
       - "Explain clearly that reaching target level on individual subskills is necessary but not sufficient."
-      - "Require one cold check per subskill plus a multi-subskill integrative problem targeting the logged misconception before setting integrative_passed true."
+      - "Require one cold check per subskill plus a multi-subskill integrative problem targeting the logged misconception before setting the topic's integrative_passed to true."
     failure_conditions:
       - "Declares the topic fully mastered without the final integrative assessment."

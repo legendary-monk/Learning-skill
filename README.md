@@ -1,36 +1,36 @@
 # Adaptive Learner (`adaptive-learner`)
 
-A production-grade, cross-agent adaptive learning skill following the open **Agent Skills** specification. Works identically across **Claude.ai**, **Claude Cowork**, **Claude Code**, **Google Antigravity / Gemini**, **OpenAI Codex**, and **ChatGPT**.
+An adaptive tutoring skill that follows the open **Agent Skills** specification. It diagnoses the learner's level, teaches with one framework at a time, verifies mastery with independent checks, and schedules spaced reviews. It supports **Claude.ai**, **Claude Cowork**, **Claude Code**, **Google Antigravity / Gemini**, **OpenAI Codex**, and **ChatGPT**.
 
-## Architecture
+## How It Works
 
-- **Progressive disclosure:** Lean router (`SKILL.md`, < 150 lines) + principle-based `CONSTITUTION.md` (< 250 lines) + lazy-loaded single-framework modules (`frameworks/*.md`).
-- **Dual-mode execution:**
-  - *Local mode* (Claude Code, Antigravity, Codex): persists learner state in `.learn/<topic-slug>.yaml` and runs the stdlib-only SM-2 CLI `scripts/review_scheduler.py`.
-  - *Stateless chat mode* (Claude.ai, ChatGPT): emits portable YAML `save state` / `resume from:` blocks on explicit request, major milestones, or session wrap-up.
-- **Strict verification:** 0–5 mastery rubric, 10-slot Unicode progress map, 3-type surgical error taxonomy (Recall Gap, Conceptual Bug, Execution Slip), Devil's Advocate pressure checks, and a mechanical 2+ check promotion gate (requiring at least one `cold_recall` or `transfer` check).
+- **Loads only what it needs.** `SKILL.md` routes the session, `CONSTITUTION.md` sets the priorities, and one `frameworks/*.md` file guides each stage.
+- **Runs in two modes.**
+  - *Local mode* (Claude Code, Antigravity, Codex): saves learner state in `.learn/<topic-slug>.yaml` and runs the SM-2 scheduler `scripts/review_scheduler.py`.
+  - *Stateless chat mode* (Claude.ai, ChatGPT): prints portable YAML for `save state` and `resume from:`.
+- **Verifies before it promotes.** A level rises only after 2 or more passed checks since the last level change, including at least one `cold_recall` or `transfer` check. A topic is complete only after a final integrative assessment.
 
 ```text
 skills/adaptive-learner/
-├── SKILL.md                         # Lean entrypoint router & trigger contract
-├── CONSTITUTION.md                  # Priority hierarchy, heuristics, hard invariants
+├── SKILL.md                         # Entry point: triggers, routing, commands
+├── CONSTITUTION.md                  # Priorities, tension rules, hard rules
 ├── frameworks/
-│   ├── socratic.md                  # Socratic Maieutics (legacy socratic-tutor mechanics)
-│   ├── worked-examples.md           # Cognitive Load Theory & backward fading
-│   ├── feynman.md                   # Compression & naive-student teach-back
-│   ├── decomposition.md             # Polya + Deliberate Practice bottlenecks
+│   ├── socratic.md                  # One guiding question at a time
+│   ├── worked-examples.md           # Full examples, then fading support
+│   ├── feynman.md                   # Plain-language teach-back
+│   ├── decomposition.md             # Phased problem solving & step drills
 │   ├── spaced-retrieval.md          # Cold retrieval & misconception-targeted review
 │   └── contrastive-transfer.md      # Minimal pairs & Level 4 -> 5 boundary stress tests
 ├── references/
-│   ├── diagnostic-protocol.md       # 4–8 subskill decomposition & zero-teaching placement
-│   ├── error-taxonomy.md            # Recall, conceptual, and execution interventions
-│   └── mastery-rubric.md            # 0–5 scale, promotion gates & Unicode map
+│   ├── diagnostic-protocol.md       # Subskill split & placement questions
+│   ├── error-taxonomy.md            # Error types, responses & logging
+│   └── mastery-rubric.md            # 0–5 scale, promotion gate, schedule & map
 ├── schemas/
 │   └── state.schema.yaml            # Strict schema for .learn/*.yaml & chat state blocks
 ├── scripts/
 │   └── review_scheduler.py          # Stdlib-only SM-2 scheduler & state validator CLI
 └── evals/
-    └── scenarios.yaml               # 12 adversarial constitutional evaluation scenarios
+    └── scenarios.yaml               # 12 adversarial evaluation scenarios
 ```
 
 ## Installation
@@ -39,7 +39,7 @@ skills/adaptive-learner/
 
 Download **[`adaptive-learner.zip`](./adaptive-learner.zip)** directly from the root of this repository and upload it in **Settings → Capabilities → Skills** (or Cowork skill upload). The archive is rooted at `adaptive-learner/SKILL.md` and excludes `.learn/` and `__pycache__/`.
 
-To rebuild it locally:
+Rebuild it after every change to `skills/adaptive-learner/`. A test fails if the archive is out of date:
 
 ```bash
 python3 scripts/package_skill.py --format zip --output adaptive-learner.zip
@@ -109,6 +109,7 @@ python3 skills/adaptive-learner/scripts/review_scheduler.py record-check .learn/
 python3 skills/adaptive-learner/scripts/review_scheduler.py log-misconception .learn/topic.yaml \
   --subskill composite-key-order --trigger "WHERE b = 5 on (a, b)" \
   --flawed "B-tree uses second column directly" --corrected "Leftmost prefix required"
+python3 skills/adaptive-learner/scripts/review_scheduler.py log-error .learn/topic.yaml --type recall
 python3 skills/adaptive-learner/scripts/review_scheduler.py due-reviews .learn/topic.yaml
 python3 skills/adaptive-learner/scripts/review_scheduler.py render-map .learn/topic.yaml
 ```

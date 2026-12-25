@@ -30,6 +30,17 @@ class TestPackageSkill(unittest.TestCase):
                 self.assertNotIn("/__pycache__/", n)
                 self.assertFalse(n.endswith(".pyc"))
 
+    def test_committed_zip_matches_sources(self):
+        with zipfile.ZipFile(REPO_ROOT / "adaptive-learner.zip") as zf:
+            packed = {n: zf.read(n) for n in zf.namelist()}
+        expected = {
+            f"adaptive-learner/{f.relative_to(SKILL_DIR).as_posix()}": f.read_bytes()
+            for f in pk._collect_skill_files(SKILL_DIR)
+        }
+        self.assertEqual(sorted(packed), sorted(expected))
+        stale = [n for n in expected if packed[n] != expected[n]]
+        self.assertEqual(stale, [], "Rebuild: python3 scripts/package_skill.py --output adaptive-learner.zip")
+
     def test_single_file_export(self):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "single.md"
@@ -46,7 +57,7 @@ class TestPackageSkill(unittest.TestCase):
             pk.build_compact(SKILL_DIR, out)
             text = out.read_text(encoding="utf-8")
             self.assertLessEqual(len(text), 8000)
-            self.assertIn("Epistemic Honesty", text)
+            self.assertIn("**Honesty:**", text)
             self.assertIn("resume from:", text)
 
 

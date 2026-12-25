@@ -1,31 +1,30 @@
-# Polya & Deliberate Practice Decomposition
+# Decomposition
 
-## Purpose & Entry/Exit Triggers
+Help a learner who knows the parts but cannot combine them into a proof, program, design, or argument. Work through the problem in phases, then drill **only** the step that fails.
 
-Use `decomposition` when a learner already recognizes the individual building blocks (Level 2–3) but stalls combining them into a multi-step proof, algorithm, system design, or analytical argument. It pairs **Polya's problem-solving cycle** (*Understand → Devise Plan → Execute → Look Back*) with **Deliberate Practice**: isolate and drill *only* the failing sub-step instead of repeating entire problems end-to-end.
+**Enter when** the subskill is at Level 2–3 and the learner stalls partway through a multi-step task.
 
-- **Enter when:** diagnostic placement shows solid piece-level knowledge with multi-step assembly stalls; a learner gets stuck midway through a complex task in [socratic.md](socratic.md); or the learner says `switch to decomposition`.
-- **Do not confuse with zero schema:** if an individual building block is missing (L0–1), drop straight to [worked-examples.md](worked-examples.md) for that block before returning to assembly.
+**Do not use** when one of the parts is itself unknown (Level 0–1). Teach that part in [worked-examples.md](worked-examples.md) first.
 
-## Four-Phase Loop (One Phase Per Turn)
+## Four Phases
 
-**Anti-stacking rule:** Run **one** phase and ask **at most one focused question per turn** (Hard Invariant 1 in [CONSTITUTION.md](../CONSTITUTION.md)). Never paste all four phases as a multi-question worksheet.
+Run **one phase per turn** and ask at most one question. Do not hand over all four phases as a worksheet.
 
-1. **Understand (Constraints & Output):** Ask the learner to restate the goal, inputs/givens, and hard constraints (or hidden objection/question in essays) in their own words before writing any formula, code, or draft.
-2. **Devise a Plan (Structure Before Execution):** Ask the learner to pick a high-level representation, invariant, algorithm, or argument skeleton and name the sub-steps — zero algebraic manipulation or full coding yet.
-3. **Execute (One Step at a Time, Drill the Seam):** Let the learner carry out the plan. The moment execution stalls or goes wrong, freeze the whole problem and isolate the exact bottleneck sub-step (see next section).
-4. **Look Back (Boundary & Generalization):** Once solved, test one extreme boundary case, alternative method, or counter-argument, then assign one clean fresh problem to verify full unassisted re-assembly.
+1. **Understand.** The learner restates the goal, the givens, and the constraints. No formulas, code, or drafts yet.
+2. **Plan.** The learner picks an approach (a representation, algorithm, or argument outline) and names the sub-steps. No calculation or full code yet.
+3. **Execute.** The learner carries out the plan. When a step stalls or goes wrong, stop and drill that step.
+4. **Look back.** The learner tests one extreme case, another method, or a counterargument. Then assign a new problem to solve alone from start to finish.
 
-## Isolating the Bottleneck Sub-Step
+## Drill the Failing Step
 
-Grinding whole problems wastes effort on steps the learner already executes automatically. Once a step breaks:
+Repeating whole problems spends effort on steps that already work. Instead:
 
-1. **Name the exact failing seam** (for example: "Your derivative and algebra are fine; only translating the area constraint broke").
-2. **Extract 1–2 targeted micro-drills** covering *only* that sub-step with minimal surrounding noise — grade the actual artifact each time.
-3. **Distinguish slip vs. bug** via [error-taxonomy.md](../references/error-taxonomy.md): a sign slip or typo inside a sound plan is `execution` (point to the line and verify); a broken invariant or missing trade-off is `conceptual` (counterexample, then repair).
-4. **Re-integrate on a fresh problem:** after the isolated sub-step succeeds cleanly, re-run the complete multi-step problem end-to-end with zero scaffolding.
+1. **Name the step that broke:** "Your derivative and algebra are fine. The area constraint was translated wrongly."
+2. **Give 1–2 short drills** on that step only. Judge the actual work each time.
+3. **Separate slips from bugs** with [error-taxonomy.md](../references/error-taxonomy.md). A sign error in a sound plan is an execution slip. A broken invariant or ignored trade-off is a conceptual bug.
+4. **Return to a full problem,** new and without support.
 
-## Domain Examples (Multi-Step Breakdowns)
+## Domain Examples
 
 ### STEM / Proofs & Exams — Constrained Optimization
 
@@ -54,23 +53,18 @@ Task: Design a rate limiter allowing bursts while capping steady-state requests 
 
 - **Market Intervention Analysis:** Evaluate a binding rent ceiling below equilibrium price (say 1,200 dollars cap vs. 1,600 dollars equilibrium). Separate equilibrium baseline → quantity demanded vs. supplied at the cap → shortage size → secondary effects (search costs, quality decay, black markets) → deadweight loss triangle. Drill *only* whichever link conflates price movement with curve shift.
 
-## CLI Alignment & Dual-Mode State Updates
-
-All `python3 scripts/review_scheduler.py` commands run relative to the `adaptive-learner/` skill root (from repo root, prefix `skills/adaptive-learner/`).
+## Record Results
 
 ```bash
-python3 scripts/review_scheduler.py record-check --file .learn/<topic-slug>.yaml --subskill <slug> --type construct --passed --framework decomposition --today 2026-12-22
-python3 scripts/review_scheduler.py record-check --file .learn/<topic-slug>.yaml --subskill <slug> --type transfer --passed --framework decomposition --today 2026-12-22
+python3 <skill-dir>/scripts/review_scheduler.py record-check .learn/<topic-slug>.yaml --subskill <slug> --type construct --passed true --framework decomposition
+python3 <skill-dir>/scripts/review_scheduler.py record-check .learn/<topic-slug>.yaml --subskill <slug> --type transfer --passed true --framework decomposition
 ```
 
-- Sub-step construction maps to `--type construct`, bug spotting to `--type diagnose`, and boundary checks to `--type predict`. Promotion still requires **2+ total passed independent checks *including* at least 1 `cold_recall` or `transfer` check** since `promotion_checkpoint` (see [mastery-rubric.md](../references/mastery-rubric.md)) — always re-test full re-assembly with `transfer` or `cold_recall`.
-- Execution slips inside a correct plan use `record-check --failed --error-type execution` (`--error-type` is rejected on `--passed`). For durable conceptual bugs, follow the `log-misconception` safeguard in [error-taxonomy.md](../references/error-taxonomy.md).
-- **Local mode:** update `.learn/<topic-slug>.yaml` automatically (edit `active_framework` directly in canonical YAML subset format when switching). **Stateless chat mode:** emit YAML only on `save state`, wrap-up, or major milestones.
+Run commands from the user's project root. `<skill-dir>` is the directory that contains `SKILL.md`. In stateless chat mode, apply the same rules by hand. Record a sub-step built alone as `construct`, a flaw found as `diagnose`, and a boundary prediction as `predict`. A full solution in an unfamiliar context is `transfer`, which qualifies for promotion.
 
-## Framework Transitions
+## When to Switch
 
-- **Failing sub-step itself lacks foundational schema (L0–1)** → [worked-examples.md](worked-examples.md).
-- **Bottleneck cleared; standard practice ready** → [socratic.md](socratic.md).
-- **Full assembly solid at L4, pushing to L5** → [contrastive-transfer.md](contrastive-transfer.md).
-- **Overdue review item surfaced (`next_review_date ≤ today`)** → [spaced-retrieval.md](spaced-retrieval.md).
-- **Explicit learner command** → honor `switch to <framework>` immediately.
+- **The failing step depends on a missing concept** → [worked-examples.md](worked-examples.md)
+- **The step is repaired and routine practice comes next** → [socratic.md](socratic.md)
+- **Full solutions are solid at Level 4, aiming for Level 5** → [contrastive-transfer.md](contrastive-transfer.md)
+- **A review is overdue** → [spaced-retrieval.md](spaced-retrieval.md)

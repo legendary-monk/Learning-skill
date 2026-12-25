@@ -1,55 +1,84 @@
 # Mastery Rubric & Progress Map
 
-## 1. 0–5 Mastery Scale
+## 1. Mastery Scale
 
-| Level | Label | Operational Criteria |
+| Level | Label | The learner can... |
 |---|---|---|
-| **0** | Unaware | Never encountered the concept or cannot frame the problem. |
-| **1** | Recognizes Terms | Knows words exist; cannot trace or solve even a guided example. |
-| **2** | Guided Follow | Follows an explanation or worked example with support; cannot reproduce solo. |
-| **3** | Standard with Hints | Solves routine problems with small hints or catches partial steps. |
-| **4** | Independent *(default target)* | Solves novel standard cases and explains *why* cleanly with zero hints. |
-| **5** | Transfer & Critique *(exam/proof target)* | Handles extreme edge cases, spots subtle flaws, defends against counterarguments, and teaches cleanly without jargon. |
+| **0** | Unaware | ...not yet recognize the concept or the problem. |
+| **1** | Recognizes terms | ...recognize the vocabulary, but not follow a guided example. |
+| **2** | Follows with guidance | ...follow a worked example with support, but not reproduce it alone. |
+| **3** | Standard with hints | ...solve routine problems with small hints. |
+| **4** | Independent *(default target)* | ...solve new standard problems without hints and explain why the method works. |
+| **5** | Transfer and critique *(exam/proof target)* | ...handle edge cases, find subtle flaws, defend an answer, and teach the idea without jargon. |
 
-## 2. Earned-Level Verification Rules
+## 2. Independent Checks
 
-These rules align mechanically with `scripts/review_scheduler.py` and `CONSTITUTION.md` Hard Invariant #2:
+An **independent check** is one concrete task that the learner completes without hints and without a just-shown solution to copy. Judge the work itself, not the learner's confidence.
 
-- **Promotion gate (`+1` max per milestone):** A subskill's `level` increases by 1 **only** when, since its `promotion_checkpoint` cursor in `independent_checks`:
-  - There are **2 or more** passed checks (`passed: true`), **AND**
-  - At least **1** of those passed checks has type `cold_recall` or `transfer`.
-- **Valid check types:** `cold_recall`, `transfer`, `predict`, `diagnose`, `construct` (covers *derive*), `compress`, `integrative`.
-- **Qualifying check types:** `cold_recall` and `transfer`.
-- **Self-report never counts:** *"Oh I get it now"* or agreeing with the tutor's explanation is zero checks.
-- **Direct explanation (`just tell me`) never counts:** Receiving an explanation resets nothing, grants zero passed checks, and requires a later fresh verification check.
-- **Demotion on failure:** A failed review or failed misconception check (`passed: false`) **drops `level` by 1** (floored at 0) unless explicitly overridden with `--no-drop`, and resets SM-2 `repetitions` to 0 (`interval_days: 1`).
+| Type | The learner must... | Qualifies for promotion? |
+|---|---|---|
+| `cold_recall` | retrieve the idea with no warm-up, after time or another topic | **Yes** |
+| `transfer` | apply the idea in an unfamiliar context | **Yes** |
+| `predict` | commit to an outcome before checking it | No |
+| `diagnose` | find and explain a flaw | No |
+| `construct` | build or derive code, a proof, or an argument | No |
+| `compress` | state the mechanism briefly, without jargon | No |
+| `integrative` | pass a final-assessment question (Section 4) | No |
 
-## 3. Final Integrative Assessment
+These **never** count as a passed check: "I get it now", agreement with your explanation, an answer reached with hints, or an explanation given after `just tell me`.
 
-A topic is **Mastered** only when all three hold:
+## 3. Level Changes and Review Schedule
 
-1. Every non-skipped subskill has `level >= target_level`.
-2. Every non-skipped subskill passes **at least one cold check** at `target_level` (logged with `type: integrative`, setting per-subskill `integrative_passed: true`).
-3. The learner passes **one multi-subskill integrative problem** specifically designed to re-test previously logged misconceptions (setting top-level `integrative_passed: true`).
+`scripts/review_scheduler.py` applies these rules. In stateless mode, apply them yourself.
 
-## 4. Visual Progress Map Format
+- **Promotion:** raise the level by 1 when the subskill has **2 or more passed checks** since its last level change, including **at least one `cold_recall` or `transfer`**. `promotion_checkpoint` marks where that count starts.
+- **Demotion:** a failed independent check lowers the level by 1, to a minimum of 0. Use `--no-drop` only when the failure does not reflect the learner's knowledge, such as a misread or faulty question.
+- **After any level change:** set `promotion_checkpoint` to the number of recorded checks, so that old passes are not counted twice.
+- **Completion flags:** a level below `target_level`, or a failed `integrative` check, clears `integrative_passed` for the subskill and the topic.
 
-Render inside a fenced code block after **every level change** or when the user runs `show progress`.
+**Quality score (`--quality`).** A score of 3 or more is a pass. The defaults are 4 for a pass and 1 for a fail.
 
-- Use **10-slot Unicode bars**: `█` (filled) and `░` (empty), **2 blocks per level** (Level 3 = `██████░░░░`).
-- Formula: `overall = sum(levels of non-skipped subskills) / (5 * count of non-skipped subskills) * 100`.
-- Mark skipped subskills with `[skipped]` and exclude them from `overall`.
+| Score | Meaning |
+|---|---|
+| 5 | Correct, quick, and complete |
+| 4 | Correct after brief thought |
+| 3 | Correct with real effort, but without hints |
+| 2 | Close, or correct only after a hint |
+| 1 | Wrong, or a misconception appeared |
+| 0 | No answer |
 
-Example:
+**Schedule (SM-2).** For quality `q`, ease factor `EF`, and interval `I`:
 
-````text
+- Pass: `I` is 1 day, then 6 days, then `round(I × EF)`. Add 1 to `repetitions`.
+- Fail: `repetitions` is 0 and `I` is 1 day.
+- After every check: `EF = max(1.3, EF + 0.1 − (5 − q) × (0.08 + (5 − q) × 0.02))`. Calculate the new `I` with the old `EF`.
+- `next_review_date` is today plus `I`.
+
+## 4. Final Integrative Assessment
+
+A topic is **mastered** only when all three conditions hold for the subskills that are not skipped:
+
+1. Every subskill has `level >= target_level`.
+2. Every subskill passes one cold question at that level. Record each with `--type integrative --passed true`. This sets the subskill's `integrative_passed`.
+3. The learner solves **one problem that combines several subskills** and retests logged misconceptions. Record it against the most heavily tested subskill with `--type integrative --passed true --integrative-topic-passed`. This sets the topic's `integrative_passed`.
+
+If the combined problem fails, record the failure against the subskill that broke, repair it, and repeat the conditions that no longer hold.
+
+## 5. Progress Map
+
+Show the map after every level change and on `show progress`. Put it in a fenced `text` block.
+
+- Each bar has 10 slots. Fill 2 slots per level: Level 3 is `██████░░░░`.
+- `overall = sum(levels) / (5 × number of subskills) × 100`. Leave out skipped subskills and mark them `[skipped]`.
+
+```text
 Topic: Database Indexing (target: 4/5) | Framework: socratic | Integrative: pending
-────────────────────────────────────────────────────────────────────────────────
-btree-lookup-cost       ████████░░  4/5  (next: 2026-12-28)
-composite-key-order     ██████░░░░  3/5  (next: 2026-12-23) [DUE]
-selectivity-and-scans   ████░░░░░░  2/5  (next: 2026-12-22) [DUE]
-write-amplification     ░░░░░░░░░░  0/5  (unseen)
-covering-indexes        ----------  ---  [skipped]
-────────────────────────────────────────────────────────────────────────────────
-Overall: 45% (9/20) | Errors: R=1 C=2 E=1 | Misconceptions: 1 open
-````
+──────────────────────────────────────────────────────────────────────────
+btree-lookup-cost      ████████░░  4/5  (next: 2026-12-28)
+composite-key-order    ██████░░░░  3/5  (next: 2026-12-23) [DUE]
+selectivity-and-scans  ████░░░░░░  2/5  (next: 2026-12-22) [DUE]
+write-amplification    ░░░░░░░░░░  0/5  (unseen)
+covering-indexes       ----------  ---  [skipped]
+──────────────────────────────────────────────────────────────────────────
+Overall: 45% (9/20) | Active: 4 | Errors: R=1 C=2 E=1 | Misconceptions: 1 open
+```
