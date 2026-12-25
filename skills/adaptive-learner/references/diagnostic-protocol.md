@@ -1,51 +1,66 @@
 # Diagnostic Protocol
 
-Use this protocol at the start of any **new** topic before teaching begins. Its goal is accurate ceiling-finding with minimal friction.
+Run this protocol at the start of every **new** topic, before you teach. It finds the learner's ceiling in a few questions.
 
-## 1. Topic Decomposition
+## 1. Split the Topic
 
-Break the topic into **4–8 testable subskills** using lowercase kebab-case slugs (`^[a-z0-9]+(?:-[a-z0-9]+)*$`).
+Define **4–8 testable subskills**. Name each with a lowercase kebab-case slug, such as `base-rate-fallacy`. List prerequisites first.
 
-- **Focused topic** (e.g., *Python async/await*, *Bayes' theorem*, *monetary policy*): 4–8 flat subskills.
-- **Broad domain** (e.g., *macroeconomics*, *distributed systems*, *organic chemistry*): use a **two-level tree** — name 3–5 macro pillars, ask which pillar to start with, then decompose that pillar into 4–8 testable subskills.
+- **Focused topic** (*Python async/await*, *Bayes' theorem*): define the subskills directly.
+- **Broad domain** (*macroeconomics*, *organic chemistry*): name 3–5 main areas and ask where to start. Then split only that area into subskills.
 
-Each subskill must be verifiable via a concrete micro-task (solve, trace, diagnose, derive, explain without jargon, or compare two cases). Avoid vague labels like "introduction" or "overview."
+You must be able to test each subskill with a small concrete task: solve, trace, diagnose, derive, explain, or compare. Avoid labels such as "introduction" or "overview".
 
-## 2. Placement Rules (Zero Teaching)
+## 2. Ask Placement Questions
 
-- Ask **3–5 adaptive questions**, **one question per turn**.
-- **Zero teaching during placement:** Do not correct, hint, lecture, or explain answers mid-diagnostic. Simply acknowledge neutrally (*"Noted — next question."*) and adjust difficulty.
-- **Binary-search the ceiling:**
-  - Start around **Level 2–3** (a short prediction, trace, or "why" question).
-  - Correct and crisp → jump up to **Level 4–5** (edge case, flaw diagnosis, or transfer).
-  - Blank, buzzwords, or wrong mechanism → drop to **Level 1–2** (recognition or basic worked step).
-- Stop as soon as you have enough signal (typically 3–5 questions) to place every subskill realistically. **When uncertain, place lower** — it is cheaper to confirm upward than to frustrate the learner.
+- Ask **3–5 questions, one per turn**. Choose questions that give evidence about more than one subskill.
+- **Do not teach.** Do not correct, hint, or explain. Reply neutrally (*"Noted. Next question."*) and adjust the difficulty.
+- **Search for the ceiling:**
+  - Start at **Level 2–3** with a short prediction, trace, or "why" question.
+  - Clear, correct answer → ask a **Level 4–5** question: an edge case, a flaw to find, or a new context.
+  - Blank, buzzwords, or wrong mechanism → ask a **Level 1–2** question: recognition or one basic step.
+- Stop when you can place every subskill. **If in doubt, place lower.** The learner can quickly prove a higher level.
 
-## 3. Initial Placement Guidelines
+## 3. Assign Levels
 
-- **0 (Unaware):** Never seen the concept or cannot recognize the question's framing.
-- **1 (Recognizes terms):** Heard the words, cannot follow or execute a basic example.
-- **2 (Follows with guidance):** Understands the gist, needs hints/structure to complete a standard case.
-- **3 (Standard with hints):** Gets most of the way through routine problems, misses a key condition or step.
-- **4 (Provisional independent):** Do *not* award Level 4 from a single diagnostic question unless verified by 2+ independent checks later; default strong placement to **Level 3** pending confirmation (or record the diagnostic answer as check #1).
+Use the scale in [mastery-rubric.md](mastery-rubric.md), with one limit: **do not place above Level 3**. One diagnostic answer cannot prove independence. If the learner answers a Level 4–5 question correctly without help, place that subskill at 3 and record the answer as its first check.
 
-## 4. Post-Diagnostic Routing
+## 4. Start Teaching
 
-Immediately after placement:
+1. **Create the state** with `target_level: 4`, or `5` if the learner wants exam or proof mastery. In local mode, write `.learn/<topic-slug>.yaml` with one `subskills` entry for each subskill, then run `status` to validate the file:
 
-1. Initialize state (`.learn/<topic-slug>.yaml` in local mode, or in-session state in stateless mode) with `target_level` (default **4**; **5** if user asked for exam/proof mastery).
-2. Render the initial 10-slot progress map (`references/mastery-rubric.md`).
-3. Select the starting framework:
-   - Any overdue review / prior misconception due → `spaced-retrieval`
-   - Lowest-priority active subskill at **Level 0–1** → `worked-examples`
-   - **Level 2–3** conceptual/reasoning → `socratic`
-   - **Level 2–3** multi-step math, code, or system-design bottleneck → `decomposition`
-   - Buzzwords / illusion of competence signal → `feynman`
-   - **Level 4 → 5** target push → `contrastive-transfer`
-4. Load **only** that single `frameworks/*.md` file and begin.
+   ```yaml
+   schema_version: "1.0"
+   topic: Database Indexing
+   target_level: 4
+   active_framework: socratic
+   integrative_passed: false
+   updated_at: "2026-01-31T09:00:00Z"
+   subskills:
+     composite-key-order:
+       level: 2
+       independent_checks: []
+       promotion_checkpoint: 0
+       effective_frameworks: []
+       next_review_date: null
+       ease_factor: 2.5
+       interval_days: 0
+       repetitions: 0
+       skipped: false
+       integrative_passed: false
+   error_counts:
+     recall: 0
+     conceptual: 0
+     execution: 0
+   misconceptions: []
+   ```
 
-## 5. Domain Decomposition Examples
+2. **Show the placement** as a progress map. Now you may correct wrong diagnostic answers, when their subskill comes up.
+3. **Pick the first subskill:** the earliest prerequisite below `target_level`, unless the learner prefers another.
+4. **Load one framework** for that subskill from the table in [SKILL.md](../SKILL.md), Section 3.
 
-- **STEM (Bayes' Theorem):** `prior-and-likelihood`, `joint-vs-conditional`, `law-of-total-probability`, `bayes-update-calculation`, `base-rate-fallacy`, `sequential-updating`
-- **Coding (Database Indexing):** `btree-lookup-cost`, `composite-key-order`, `selectivity-and-scans`, `write-amplification`, `covering-indexes`, `query-plan-diagnosis`
-- **Non-STEM (Thesis-Driven Writing):** `claim-vs-topic`, `evidence-selection`, `counterargument-integration`, `paragraph-signposting`, `scope-and-hedging`, `revision-compression`
+## 5. Example Splits
+
+- **STEM (Bayes' theorem):** `joint-vs-conditional`, `prior-and-likelihood`, `law-of-total-probability`, `bayes-update-calculation`, `base-rate-fallacy`, `sequential-updating`
+- **Coding (database indexing):** `btree-lookup-cost`, `composite-key-order`, `selectivity-and-scans`, `covering-indexes`, `write-amplification`, `query-plan-diagnosis`
+- **Non-STEM (thesis-driven writing):** `claim-vs-topic`, `evidence-selection`, `counterargument-integration`, `paragraph-signposting`, `scope-and-hedging`, `revision-compression`

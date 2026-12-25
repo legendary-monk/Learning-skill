@@ -86,13 +86,14 @@ def validate(skill_dir: Path = SKILL_DIR) -> list[str]:
         if bad_dollars:
             errors.append(f"SKILL.md contains unescaped $N placeholders: {bad_dollars}")
 
-        # Relative links
-        for m in LINK_RE.finditer(text):
+    # Relative links in every Markdown file
+    for md in sorted(skill_dir.rglob("*.md")):
+        for m in LINK_RE.finditer(md.read_text(encoding="utf-8")):
             target = m.group(1).strip()
             if target.startswith(("http://", "https://", "mailto:")):
                 continue
-            if not (skill_dir / target).exists():
-                errors.append(f"SKILL.md broken relative link: {target}")
+            if not (md.parent / target).exists():
+                errors.append(f"{md.relative_to(skill_dir).as_posix()} broken relative link: {target}")
 
     const_md = skill_dir / "CONSTITUTION.md"
     if const_md.is_file():

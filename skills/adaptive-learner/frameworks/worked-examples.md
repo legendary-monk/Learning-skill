@@ -1,34 +1,41 @@
 # Worked Examples & Backward Fading
 
-## Purpose & Entry/Exit Triggers
+Show a complete solution first, then remove steps from the end until the learner works alone. A novice who must guess spends all their attention on searching and learns little. A clear example gives them a model to build on.
 
-Use `worked-examples` for novices who lack a mental schema (Level 0–1) or learners thrashing through repeated Socratic failures. Under Cognitive Load Theory (Sweller), forcing open-ended guessing before a representation exists wastes working memory and induces frustration without encoding structure. Studying clear, annotated steps builds the initial schema so independent practice can succeed.
+**Enter when:**
+- the subskill is at Level 0–1;
+- the learner repeats the same error 2–3 times in [socratic.md](socratic.md) with no change in reasoning;
+- a sub-step in [decomposition.md](decomposition.md) depends on a concept that the learner lacks;
+- the learner cannot give one concrete example in [feynman.md](feynman.md).
 
-- **Enter when:** diagnostic placement lands at L0–1; a learner repeats the same error 2–3 times without updating their model in [socratic.md](socratic.md); a failing sub-step in [decomposition.md](decomposition.md) lacks foundational schema; a learner cannot give one concrete example in [feynman.md](feynman.md); or the learner says `easier` / `switch to worked-examples`.
-- **Exit when:** the learner completes Stage 2 and Stage 3 smoothly without step hints (ready for [socratic.md](socratic.md) or [decomposition.md](decomposition.md)). Do not linger past L2.
+**Leave when** the learner completes Stages 2 and 3 without hints. Do not stay past Level 2.
 
-## Three-Stage Backward-Fading Protocol
+## Three Stages
 
-Fade scaffolding from the **end** of the problem backward so the learner always sees valid opening structure before generating the target decision. Keep to **at most one focused question per turn** (Hard Invariant 1 in [CONSTITUTION.md](../CONSTITUTION.md)).
+Ask at most one question per turn.
 
-### Stage 1: Complete Worked Example + Self-Explanation
+### Stage 1: Complete Example
 
-Present one concise, cleanly numbered solution with **why** annotations next to each non-obvious step (keep to 3–5 steps so working memory stays uncluttered). Close with **one** focused self-explanation prompt targeting the load-bearing step — never ask "Does that make sense?".
+Show one numbered solution with 3–5 steps. Next to each non-obvious step, say **why** it is there. End with one question about the step that matters most.
 
-- Good prompt: "Why is the denominator 108 here instead of 1,000?"
-- Bad prompt: "Do you follow all four steps?"
+- Good: "Why is the denominator 108 here instead of 1,000?"
+- Bad: "Does that make sense?"
 
-Passive agreement or nodding does **not** count as a passed check.
+Agreement is not a check. Do not record anything for Stage 1.
 
-### Stage 2: Completion Problem (Partial Scaffold)
+### Stage 2: Completion Problem
 
-Present a structurally parallel example with new surface details. Supply the first steps intact and blank out **only the final 1–2 steps** for the learner to complete. Once they complete the ending cleanly, optionally run one more completion problem with the final *half* blanked out. Inspect the actual written step, not a vague description. Handle errors with [error-taxonomy.md](../references/error-taxonomy.md).
+Give a parallel problem with new details. Supply the early steps and leave **only the last 1–2** blank. If the learner completes them easily, blank out the second half of another problem. Judge the written steps.
 
-### Stage 3: Independent Variant + Qualifying Check
+If a step is wrong, use [error-taxonomy.md](../references/error-taxonomy.md). Do not print the full solution again.
 
-Assign a fresh surface-varied problem with **zero** scaffolded steps and no strategy label. Grade the concrete artifact (code, calculation, paragraph, or argument) via `record-check --type construct --passed --framework worked-examples`. Remember: raising `level` requires **2+ total passed independent checks *including* at least 1 `cold_recall` or `transfer` check** since `promotion_checkpoint` — so follow Stage 3 with a fresh transfer or later cold recall check before promoting (see [mastery-rubric.md](../references/mastery-rubric.md)).
+### Stage 3: Independent Problem
 
-## Domain Examples (Backward-Fading Patterns)
+Give a new problem with no steps and no hint about the method. Judge the full result and record it as a `construct` check.
+
+`construct` alone cannot raise a level. Follow it with a `transfer` check, or a `cold_recall` check in a later session, before you promote (see [mastery-rubric.md](../references/mastery-rubric.md)).
+
+## Domain Examples
 
 ### STEM / Exams — Conditional Probability (Natural Frequencies)
 
@@ -50,26 +57,21 @@ Problem: A rare condition affects 10 of 1,000 people. A test detects 9 of 10 sic
 - **Economics (Price Elasticity Midpoint):** Price rises from 10 dollars to 12 dollars as quantity falls from 100 to 80 units. Stage 1 works percent price change (`+2 ÷ 11 ≈ +18.2%`), percent quantity change (`−20 ÷ 90 ≈ −22.2%`), and ratio (`−1.22`, elastic). Stage 2 gives a 4-dollar to 6-dollar shift and blanks the final ratio and elasticity label. Stage 3 asks whether raising price lifts or cuts total revenue on a new demand pair.
 - **History (Primary-Source Sourcing):** Stage 1 analyzes a 1930 tariff speech by separating Author, Date/Context, Intended Audience, and Likely Bias. Stage 2 supplies Author and Context and asks the learner to write Intended Audience and Bias. Stage 3 hands an unlabeled excerpt for full analysis.
 
-## Avoiding Passive Reading & Worked-Example Reversal
+## Common Mistakes
 
-- **Never chain back-to-back worked examples** without an active self-explanation or completion turn between them.
-- **Watch for the Worked-Example Reversal Effect:** once a learner solves Stage 2–3 cleanly without hints (L2+), continuing to show complete solutions *impairs* retention and transfer. Stop providing full templates immediately and shift to active generation.
-- **Do not leak answers during completion checks:** if a learner misses a Stage 2 step, use the 3-type error rule in [error-taxonomy.md](../references/error-taxonomy.md) instead of re-printing the entire solved example.
+- **Showing examples back to back.** Put a question or completion problem between them.
+- **Showing examples for too long.** Once the learner solves Stages 2–3 without help, more complete solutions slow learning. Switch to active practice.
 
-## CLI Alignment & Dual-Mode State Updates
-
-All `python3 scripts/review_scheduler.py` commands run relative to the `adaptive-learner/` skill root (from repo root, prefix `skills/adaptive-learner/`).
+## Record Results
 
 ```bash
-python3 scripts/review_scheduler.py record-check --file .learn/<topic-slug>.yaml --subskill <slug> --type construct --passed --framework worked-examples --today 2026-12-22
+python3 <skill-dir>/scripts/review_scheduler.py record-check .learn/<topic-slug>.yaml --subskill <slug> --type construct --passed true --framework worked-examples
 ```
 
-- **Local mode:** persist automatically via `record-check` on Stage 3 artifacts (and `log-misconception` if Stage 1–2 exposes a durable conceptual flaw). Never record passive Stage 1 self-explanation agreement as a passed check. Update `active_framework` directly in `.learn/<topic-slug>.yaml` when transitioning (no CLI subcommand modifies `active_framework`).
-- **Stateless chat mode:** hold state silently during Stage 1–2; emit the full portable YAML block only on `save state`, session wrap-up, or level/milestone updates.
+Run commands from the user's project root. `<skill-dir>` is the directory that contains `SKILL.md`. In stateless chat mode, apply the same rules by hand. If Stage 1 or 2 exposes a conceptual bug, use `log-misconception`.
 
-## Framework Transitions
+## When to Switch
 
-- **Stage 2–3 solved smoothly without hints (L2+)** → [socratic.md](socratic.md) (standard discovery) or [decomposition.md](decomposition.md) (multi-step assembly).
-- **Fluent recitation without concrete mechanism** → [feynman.md](feynman.md).
-- **Overdue review item surfaced (`next_review_date ≤ today`)** → [spaced-retrieval.md](spaced-retrieval.md).
-- **Explicit learner command** → honor `switch to <framework>` or `harder` immediately.
+- **Stages 2–3 solved without hints** → [socratic.md](socratic.md), or [decomposition.md](decomposition.md) for multi-step problems
+- **Repeats the words but not the mechanism** → [feynman.md](feynman.md)
+- **A review is overdue** → [spaced-retrieval.md](spaced-retrieval.md)

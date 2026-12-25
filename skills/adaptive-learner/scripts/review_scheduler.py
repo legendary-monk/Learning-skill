@@ -7,7 +7,8 @@ Supports canonical YAML subset (matching schemas/state.schema.yaml) and JSON fal
 Subcommands:
   status            Show overall mastery, error counts, misconceptions, and validation status
   record-check      Record an independent check, update SM-2 schedule, and enforce promotion/demotion
-  log-misconception Log or increment a misconception and increment error_counts.conceptual
+  log-misconception Log or increment a misconception, count it, and schedule a review by tomorrow
+  log-error         Increment error_counts.recall or error_counts.execution
   due-reviews       List subskills due for review on or before --today
   render-map        Render the 10-slot Unicode progress map inside a fenced block
 """
@@ -20,6 +21,7 @@ import json
 import math
 import os
 import re
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -106,9 +108,11 @@ def _strip_comment(line: str) -> str:
             if ch == "'":
                 in_s = False
         else:
-            if ch == '"':
+            # A quote opens a string only at a token start; "don't" is plain text.
+            at_token_start = i == 0 or line[i - 1].isspace() or line[i - 1] in "[{,"
+            if ch == '"' and at_token_start:
                 in_d = True
-            elif ch == "'":
+            elif ch == "'" and at_token_start:
                 in_s = True
             elif ch == "#" and (i == 0 or line[i - 1].isspace()):
                 return line[:i].rstrip()
@@ -135,6 +139,8 @@ def _parse_scalar(raw: str) -> Any:
         out: dict[str, Any] = {}
         for part in _split_flow(inner):
             k, v = _split_key_val(part)
+            if k in out:
+                raise ValueError(f"Duplicate key: {k!r}")
             out[k] = _parse_scalar(v)
         return out
     if len(s) >= 2 and s[0] == '"' and s[-1] == '"':
@@ -192,7 +198,7 @@ def _split_flow(s: str) -> list[str]:
             cur = []
             continue
         cur.append(ch)
-    if cur:
+    if "".join(cur).strip():
         parts.append("".join(cur).strip())
     return parts
 
@@ -227,7 +233,8 @@ def _split_key_val(text: str) -> tuple[str, str]:
 
 
 def parse_yaml_subset(text: str) -> Any:
-    raw_lines = text.splitlines()
+    # Not splitlines(): it also splits on characters such as U+2028 inside strings.
+    raw_lines = [line.rstrip("\r") for line in text.split("\n")]
     tokens: list[tuple[int, str]] = []
     for raw in raw_lines:
         cleaned = _strip_comment(raw)
@@ -254,9 +261,10 @@ def _parse_block(tokens: list[tuple[int, str]], idx: int, indent: int) -> tuple[
     if ":" in content:
         try:
             _split_key_val(content)
-            return _parse_map(tokens, idx, indent)
         except ValueError:
             pass
+        else:
+            return _parse_map(tokens, idx, indent)
     return _parse_scalar(content), idx + 1
 
 
@@ -278,31 +286,17 @@ def _parse_seq(tokens: list[tuple[int, str]], idx: int, indent: int) -> tuple[li
                 items.append(None)
             continue
         is_inline_map = False
-        try:
-            if not (rest.startswith('"') or rest.startswith("'") or rest.startswith("{") or rest.startswith("[")):
+        if not rest.startswith(("{", "[")):
+            try:
                 _split_key_val(rest)
                 is_inline_map = True
-            elif rest.startswith('"') or rest.startswith("'"):
-                # Quoted key followed by colon?
-                _split_key_val(rest)
-                is_inline_map = True
-        except ValueError:
-            is_inline_map = False
+            except ValueError:
+                pass
         if is_inline_map:
-            k, v = _split_key_val(rest)
-            mapping: dict[str, Any] = {}
-            if v == "":
-                if idx < len(tokens) and tokens[idx][0] > indent:
-                    mapping[k], idx = _parse_block(tokens, idx, tokens[idx][0])
-                else:
-                    mapping[k] = None
-            else:
-                mapping[k] = _parse_scalar(v)
-            if idx < len(tokens) and tokens[idx][0] > indent:
-                extra_indent = tokens[idx][0]
-                if not tokens[idx][1].startswith("-"):
-                    extra, idx = _parse_map(tokens, idx, extra_indent)
-                    mapping.update(extra)
+            # Reparse "- key: value" as a mapping that starts at the key's column.
+            key_indent = indent + len(content) - len(rest)
+            tokens[idx - 1] = (key_indent, rest)
+            mapping, idx = _parse_map(tokens, idx - 1, key_indent)
             items.append(mapping)
         else:
             items.append(_parse_scalar(rest))
@@ -320,9 +314,15 @@ def _parse_map(tokens: list[tuple[int, str]], idx: int, indent: int) -> tuple[di
         if content == "-" or content.startswith("- "):
             break
         key, rest = _split_key_val(content)
+        if key in mapping:
+            raise ValueError(f"Duplicate key: {key!r}")
         idx += 1
         if rest == "":
-            if idx < len(tokens) and tokens[idx][0] > indent:
+            # YAML lets a sequence sit at the same indent as its parent key.
+            if idx < len(tokens) and (
+                tokens[idx][0] > indent
+                or (tokens[idx][0] == indent and (tokens[idx][1] == "-" or tokens[idx][1].startswith("- ")))
+            ):
                 val, idx = _parse_block(tokens, idx, tokens[idx][0])
                 mapping[key] = val
             else:
@@ -336,9 +336,17 @@ def _quote_key(key: str) -> str:
     if (
         re.fullmatch(r"[A-Za-z0-9_-]+", key)
         and key.lower() not in BOOL_LIKE
+        and not re.fullmatch(r"[0-9]+(?:[eE][0-9]+)?", key)
+        and not DATE_RE.fullmatch(key)
     ):
         return key
-    return json.dumps(key, ensure_ascii=False)
+    return _quote(key)
+
+
+def _quote(val: str) -> str:
+    """Double-quote a string; escape line breaks that json.dumps leaves raw."""
+    text = json.dumps(val, ensure_ascii=False)
+    return re.sub(r"[\x7f-\x9f\u2028\u2029\ufeff]", lambda m: f"\\u{ord(m.group()):04x}", text)
 
 
 def _format_scalar(val: Any) -> str:
@@ -358,13 +366,16 @@ def _format_scalar(val: Any) -> str:
         if (
             val == ""
             or val.lower() in BOOL_LIKE
-            or DATE_RE.match(val)
-            or TS_RE.match(val)
+            or DATE_RE.fullmatch(val)
+            or TS_RE.fullmatch(val)
             or re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?", val)
             or any(c in val for c in ':#[]{},&*!|>\'"%@`\n\r\t')
             or val != val.strip()
+            or val[0] in "-?"
+            or val == "..."
+            or not val.isprintable()
         ):
-            return json.dumps(val, ensure_ascii=False)
+            return _quote(val)
         return val
     raise ValueError(f"Unsupported scalar type: {type(val).__name__}")
 
@@ -413,7 +424,9 @@ def dump_yaml_canonical(obj: Any, indent: int = 0) -> str:
                     else:
                         lines.append(f"{prefix}{ks}: {_format_scalar(v)}")
             elif isinstance(item, (dict, list)):
-                lines.append(f"{pad}- {_format_scalar(item) if not isinstance(item, (dict, list)) else ('{}' if isinstance(item, dict) else '[]')}")
+                if item:
+                    raise ValueError("Nested sequences are not supported")
+                lines.append(f"{pad}- {'{}' if isinstance(item, dict) else '[]'}")
             else:
                 lines.append(f"{pad}- {_format_scalar(item)}")
         return "\n".join(lines)
@@ -433,7 +446,7 @@ def _is_strict_number(val: Any) -> bool:
 
 
 def _valid_date(s: Any) -> bool:
-    if not isinstance(s, str) or not DATE_RE.match(s):
+    if not isinstance(s, str) or not DATE_RE.fullmatch(s):
         return False
     try:
         dt.date.fromisoformat(s)
@@ -443,7 +456,7 @@ def _valid_date(s: Any) -> bool:
 
 
 def _valid_timestamp(s: Any) -> bool:
-    if not isinstance(s, str) or not TS_RE.match(s):
+    if not isinstance(s, str) or not TS_RE.fullmatch(s):
         return False
     try:
         if "T" in s:
@@ -470,7 +483,7 @@ def _parse_today(today_arg: str | None) -> tuple[dt.date, str]:
 
 def load_state(path: Path) -> tuple[dict[str, Any], bool]:
     """Return (state_dict, is_json)."""
-    text = path.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8-sig")
     is_json = path.suffix.lower() == ".json"
     if is_json:
         data = json.loads(text)
@@ -542,7 +555,7 @@ def validate_state(state: dict[str, Any]) -> list[str]:
         errors.append("subskills must be a mapping")
         subskills = {}
     for slug, ss in subskills.items():
-        if not isinstance(slug, str) or not SLUG_RE.match(slug) or len(slug) > 64:
+        if not isinstance(slug, str) or not SLUG_RE.fullmatch(slug) or len(slug) > 64:
             errors.append(f"Invalid subskill slug: {slug!r}")
             continue
         if not isinstance(ss, dict):
@@ -597,7 +610,11 @@ def validate_state(state: dict[str, Any]) -> list[str]:
         if not _is_strict_int(cp) or cp < 0 or cp > len(checks):
             errors.append(f"subskills.{slug}.promotion_checkpoint must be integer 0..{len(checks)}")
         efws = ss.get("effective_frameworks")
-        if not isinstance(efws, list) or len(set(efws)) != len(efws) or any(f not in VALID_FRAMEWORKS for f in efws):
+        if (
+            not isinstance(efws, list)
+            or any(f not in VALID_FRAMEWORKS for f in efws)
+            or len(set(efws)) != len(efws)
+        ):
             errors.append(f"subskills.{slug}.effective_frameworks must be unique list of valid frameworks")
         nrd = ss.get("next_review_date")
         if nrd is not None and not _valid_date(nrd):
@@ -646,13 +663,13 @@ def validate_state(state: dict[str, Any]) -> list[str]:
                 if mr not in m:
                     errors.append(f"misconceptions[{i}] missing {mr}")
             mid = m.get("id")
-            if not isinstance(mid, str) or not ID_RE.match(mid):
+            if not isinstance(mid, str) or not ID_RE.fullmatch(mid):
                 errors.append(f"misconceptions[{i}].id invalid: {mid!r}")
             elif mid in seen_ids:
                 errors.append(f"Duplicate misconception id: {mid!r}")
             else:
                 seen_ids.add(mid)
-            if m.get("subskill") not in subskills:
+            if not isinstance(m.get("subskill"), str) or m["subskill"] not in subskills:
                 errors.append(f"misconceptions[{i}].subskill {m.get('subskill')!r} not in subskills")
             for text_key in ("trigger", "flawed_model", "corrected_model"):
                 tv = m.get(text_key)
@@ -671,10 +688,13 @@ def validate_state(state: dict[str, Any]) -> list[str]:
 
 def save_state(path: Path, state: dict[str, Any], is_json: bool) -> None:
     content = (json.dumps(state, indent=2, ensure_ascii=False) if is_json else dump_yaml_canonical(state)) + "\n"
+    path = path.resolve()  # Write through a symlink instead of replacing it.
     fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=".tmp_state_")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(content)
+        if path.exists():
+            shutil.copymode(path, tmp_name)  # mkstemp creates 0600 files.
         os.replace(tmp_name, path)
     except Exception:
         if os.path.exists(tmp_name):
@@ -795,7 +815,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         "updated_at": state["updated_at"],
     }
     if args.json:
-        print(json.dumps(summary, indent=2))
+        print(json.dumps(summary, indent=2, ensure_ascii=False))
     else:
         print(f"Status: VALID | Topic: {summary['topic']} | Target: {summary['target_level']}/5")
         print(f"Framework: {summary['active_framework'] or 'unassigned'} | Integrative: {'passed' if summary['integrative_passed'] else 'pending'}")
@@ -823,6 +843,8 @@ def cmd_record_check(args: argparse.Namespace) -> int:
     quality = args.quality if args.quality is not None else (4 if passed else 1)
     if (quality >= 3) != passed:
         raise ValueError(f"quality={quality} conflicts with passed={passed}")
+    if args.integrative_topic_passed and not (passed and args.type == "integrative"):
+        raise ValueError("--integrative-topic-passed requires --type integrative --passed true")
 
     check: dict[str, Any] = {
         "type": args.type,
@@ -855,28 +877,42 @@ def cmd_record_check(args: argparse.Namespace) -> int:
             c for c in ss["independent_checks"][ss["promotion_checkpoint"] :] if c["passed"]
         ]
         has_qualifying = any(c["type"] in QUALIFYING_CHECK_TYPES for c in since_cp)
+        events: list[str] = []
+        if args.type == "integrative":
+            if old_level >= state["target_level"]:
+                ss["integrative_passed"] = True
+                events.append("integrative-subskill-passed")
+            else:
+                events.append("integrative-not-counted-below-target")
         if len(since_cp) >= 2 and has_qualifying and ss["level"] < 5:
             ss["level"] += 1
             ss["promotion_checkpoint"] = len(ss["independent_checks"])
-            event = f"promoted {old_level}->{ss['level']}"
-        elif args.type == "integrative" and ss["level"] >= state["target_level"]:
-            ss["integrative_passed"] = True
-            event = "integrative-subskill-passed"
-            if all(
-                other["integrative_passed"]
-                for other in state["subskills"].values()
+            events.append(f"promoted {old_level}->{ss['level']}")
+        if args.integrative_topic_passed:
+            not_ready = [
+                name
+                for name, other in state["subskills"].items()
                 if not other["skipped"]
-            ):
-                state["integrative_passed"] = True
-                event = "integrative-topic-passed"
+                and (other["level"] < state["target_level"] or not other["integrative_passed"])
+            ]
+            if not_ready:
+                raise ValueError(
+                    "--integrative-topic-passed needs every active subskill at target_level "
+                    f"with a passed integrative check; not ready: {', '.join(not_ready)}"
+                )
+            state["integrative_passed"] = True
+            events.append("integrative-topic-passed")
+        if events:
+            event = ", ".join(events)
     else:
-        if not args.no_drop and ss["level"] > 0:
+        if args.no_drop:
+            event = "failed-no-drop"
+        elif ss["level"] > 0:
             ss["level"] -= 1
             ss["promotion_checkpoint"] = len(ss["independent_checks"])
             event = f"demoted {old_level}->{ss['level']}"
-        elif args.no_drop:
-            event = "failed-no-drop"
-        if args.type == "integrative":
+        # A failed final check, or a level below target, voids earlier completion.
+        if args.type == "integrative" or ss["level"] < state["target_level"]:
             ss["integrative_passed"] = False
             state["integrative_passed"] = False
 
@@ -940,6 +976,12 @@ def cmd_log_misconception(args: argparse.Namespace) -> int:
             }
         )
 
+    # Bring the next review forward so the misconception is retested soon.
+    ss = state["subskills"][slug]
+    tomorrow = (today + dt.timedelta(days=1)).isoformat()
+    if ss["next_review_date"] is None or ss["next_review_date"] > tomorrow:
+        ss["next_review_date"] = tomorrow
+
     state["error_counts"]["conceptual"] += 1
     state["updated_at"] = ts
 
@@ -947,7 +989,18 @@ def cmd_log_misconception(args: argparse.Namespace) -> int:
     if errs:
         raise ValueError("Post-update validation failed: " + "; ".join(errs))
     save_state(path, state, is_json)
-    print(f"Logged misconception {mid} on {slug} (times_missed={times}, conceptual_errors={state['error_counts']['conceptual']})")
+    print(f"Logged misconception {mid} on {slug} (times_missed={times}, conceptual_errors={state['error_counts']['conceptual']}, next={ss['next_review_date']})")
+    return 0
+
+
+def cmd_log_error(args: argparse.Namespace) -> int:
+    _, ts = _parse_today(args.today)
+    path = Path(args.state_file)
+    state, is_json = _require_valid_state(path)
+    state["error_counts"][args.type] += 1
+    state["updated_at"] = ts
+    save_state(path, state, is_json)
+    print(f"Logged {args.type} error (total={state['error_counts'][args.type]})")
     return 0
 
 
@@ -967,11 +1020,16 @@ def cmd_due_reviews(args: argparse.Namespace) -> int:
                     "level": ss["level"],
                     "next_review_date": nrd,
                     "days_overdue": days_overdue,
+                    "misconceptions": [
+                        m
+                        for m in state["misconceptions"]
+                        if m["subskill"] == slug and not m.get("resolved", False)
+                    ],
                 }
             )
-    due_items.sort(key=lambda x: (-x["days_overdue"], x["subskill"]))
+    due_items.sort(key=lambda x: (-x["days_overdue"], x["level"], x["subskill"]))
     if args.json:
-        print(json.dumps({"today": today.isoformat(), "due": due_items}, indent=2))
+        print(json.dumps({"today": today.isoformat(), "due": due_items}, indent=2, ensure_ascii=False))
     elif not due_items:
         print(f"No reviews due as of {today.isoformat()}.")
     else:
@@ -981,6 +1039,8 @@ def cmd_due_reviews(args: argparse.Namespace) -> int:
                 f"  - {it['subskill']} (level {it['level']}/5, scheduled {it['next_review_date']}, "
                 f"overdue {it['days_overdue']}d)"
             )
+            for m in it["misconceptions"]:
+                print(f"      {m['id']}: {m['flawed_model']} (trigger: {m['trigger']})")
     return 0
 
 
@@ -1010,6 +1070,11 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--quality", type=int, choices=range(6), default=None)
     pr.add_argument("--note", default=None)
     pr.add_argument("--no-drop", action="store_true", help="Do not decrement level on failed check.")
+    pr.add_argument(
+        "--integrative-topic-passed",
+        action="store_true",
+        help="Also mark the final multi-subskill problem as passed (requires --type integrative).",
+    )
     pr.add_argument("--today", default=None, help="Override UTC date (YYYY-MM-DD).")
     pr.set_defaults(func=cmd_record_check)
 
@@ -1021,6 +1086,12 @@ def build_parser() -> argparse.ArgumentParser:
     pm.add_argument("--corrected", required=True)
     pm.add_argument("--today", default=None, help="Override UTC date (YYYY-MM-DD).")
     pm.set_defaults(func=cmd_log_misconception)
+
+    pe = sub.add_parser("log-error", help="Count a recall gap or execution slip (no level change).")
+    pe.add_argument("state_file")
+    pe.add_argument("--type", required=True, choices=("recall", "execution"))
+    pe.add_argument("--today", default=None, help="Override UTC date (YYYY-MM-DD).")
+    pe.set_defaults(func=cmd_log_error)
 
     pd = sub.add_parser("due-reviews", help="List subskills due for spaced review.")
     pd.add_argument("state_file")
