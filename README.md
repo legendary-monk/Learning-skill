@@ -37,11 +37,13 @@ skills/adaptive-learner/
 
 ### 1. Claude.ai & Claude Cowork (ZIP Upload)
 
-```bash
-python3 scripts/package_skill.py --format zip
-```
+Download **[`adaptive-learner.zip`](./adaptive-learner.zip)** directly from the root of this repository and upload it in **Settings → Capabilities → Skills** (or Cowork skill upload). The archive is rooted at `adaptive-learner/SKILL.md` and excludes `.learn/` and `__pycache__/`.
 
-Upload `dist/adaptive-learner.zip` in **Settings → Capabilities → Skills** (or Cowork skill upload). The archive is rooted at `adaptive-learner/SKILL.md` and excludes `.learn/` and `__pycache__/`.
+To rebuild it locally:
+
+```bash
+python3 scripts/package_skill.py --format zip --output adaptive-learner.zip
+```
 
 ### 2. Claude Code
 
