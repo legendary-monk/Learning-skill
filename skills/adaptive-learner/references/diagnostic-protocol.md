@@ -1,13 +1,13 @@
 # Diagnostic Protocol
 
-Run this protocol at the start of every **new** topic, before you teach. It finds the learner's ceiling in a few questions.
+Run this protocol for every **new** topic or goal, after the Goal Gate and before you teach. It finds the learner's ceiling in a few questions.
 
 ## 1. Split the Topic
 
-Define **4–8 testable subskills**. Name each with a lowercase kebab-case slug, such as `base-rate-fallacy`. List prerequisites first.
+Define **4–8 testable subskills** for the confirmed goal. Name each with a lowercase kebab-case slug, such as `base-rate-fallacy`. List prerequisites first.
 
 - **Focused topic** (*Python async/await*, *Bayes' theorem*): define the subskills directly.
-- **Broad domain** (*macroeconomics*, *organic chemistry*): name 3–5 main areas and ask where to start. Then split only that area into subskills.
+- **Broad domain** (*macroeconomics*, *organic chemistry*): take the area from the confirmed goal. Only if no Goal Gate ran, name 3–5 main areas and ask where to start. Then split only that area into subskills.
 
 You must be able to test each subskill with a small concrete task: solve, trace, diagnose, derive, explain, or compare. Avoid labels such as "introduction" or "overview".
 
@@ -27,7 +27,7 @@ Use the scale in [mastery-rubric.md](mastery-rubric.md), with one limit: **do no
 
 ## 4. Start Teaching
 
-1. **Create the state** with `target_level: 4`, or `5` if the learner wants exam or proof mastery. In local mode, write `.learn/<topic-slug>.yaml` with one `subskills` entry for each subskill, then run `status` to validate the file:
+1. **Create the state** with `target_level: 4`, or `5` if the learner wants exam, proof or expert-level mastery. In local mode, write `.learn/<topic-slug>.yaml` with one `subskills` entry for each subskill, then run `status` to validate the file:
 
    ```yaml
    schema_version: "1.0"
