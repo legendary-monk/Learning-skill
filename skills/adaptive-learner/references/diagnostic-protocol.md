@@ -31,7 +31,7 @@ Use the scale in [mastery-rubric.md](mastery-rubric.md), with one limit: **do no
 
    ```yaml
    schema_version: "1.0"
-   topic: Database Indexing
+   topic: "You will choose indexes for slow queries in a practice schema, shown by 3 correct choices with reasons."
    target_level: 4
    active_framework: socratic
    integrative_passed: false
