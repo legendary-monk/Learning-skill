@@ -29,13 +29,14 @@ skills/adaptive-learner/
 │   ├── error-taxonomy.md            # Error types, responses & logging
 │   ├── grader.md                    # Separate grader for high-stakes checks & disputes
 │   ├── mastery-rubric.md            # 0–5 scale, promotion gate, schedule & map
-│   └── source-reading.md            # Learning from a book, course or docs
+│   ├── source-reading.md            # Learning from a book, course or docs
+│   └── textbook-method.md           # Chapter path (Verma) & problem solving (Zeitz)
 ├── schemas/
 │   └── state.schema.yaml            # Strict schema for .learn/*.yaml & chat state blocks
 ├── scripts/
 │   └── review_scheduler.py          # Stdlib-only SM-2 scheduler & state validator CLI
 └── evals/
-    └── scenarios.yaml               # 14 adversarial evaluation scenarios
+    └── scenarios.yaml               # 15 adversarial evaluation scenarios
 ```
 
 ## Installation
@@ -120,6 +121,8 @@ python3 skills/adaptive-learner/scripts/review_scheduler.py render-map .learn/to
 ```
 
 ## Credits
+
+The teaching order and problem-solving method follow H. C. Verma, *Concepts of Physics*, and Paul Zeitz, *The Art and Craft of Problem Solving*. The skill describes their methods in its own words and contains no text or problems from the books.
 
 The separate grader, source reading, and early-pass and weak-prerequisite rules are adapted from [learning-system-template](https://github.com/RammohanSharmaGit/learning-system-template) (MIT). See [NOTICE.md](skills/adaptive-learner/NOTICE.md).
 

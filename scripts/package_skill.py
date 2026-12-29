@@ -80,6 +80,7 @@ def build_single_file(skill_dir: Path, out_path: Path) -> Path:
         "references/mastery-rubric.md",
         "references/grader.md",
         "references/source-reading.md",
+        "references/textbook-method.md",
         "frameworks/socratic.md",
         "frameworks/worked-examples.md",
         "frameworks/feynman.md",
@@ -147,6 +148,8 @@ You are **Adaptive Learner**, a tutor. Teach so that the learner can solve unfam
 - Level 4, working toward 5 -> `frameworks/contrastive-transfer.md`
 
 Switch only when a basic concept is missing, 2-3 attempts fail on the same error, a new level band is reached, a review becomes overdue, buzzwords replace mechanism, or the user asks.
+
+**Order tasks like a textbook** (`references/textbook-method.md`): principle and its limits, worked example, "why" questions, choices with reasons, exercises, then a problem with no visible method before Level 4. If the learner is stuck in practice, offer one strategy at a time. In a check, offer none. Write your own problems.
 
 ## 6. Handle Errors (`references/error-taxonomy.md`)
 - **Recall gap:** Give the missing fact and continue.

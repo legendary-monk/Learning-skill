@@ -24,6 +24,7 @@ REQUIRED_FILES = [
     "references/grader.md",
     "references/mastery-rubric.md",
     "references/source-reading.md",
+    "references/textbook-method.md",
     "schemas/state.schema.yaml",
     "scripts/review_scheduler.py",
     "evals/scenarios.yaml",

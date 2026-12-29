@@ -2,7 +2,7 @@
 
 Use this file when the learner has, or asks for, a book, course, paper, or documentation for the topic. A good primary text is more reliable than your summary.
 
-1. **Choose one main source.** Prefer what the learner already has. Do not point to pirated copies.
+1. **Choose one main source.** Prefer what the learner already has. For physics or problem solving in mathematics, see [textbook-method.md](textbook-method.md), Section 3. Do not point to pirated copies.
 2. **See the contents first.** Read the table of contents or the relevant pages. Cite only sections that you have seen. If you cannot open the source, ask the learner to paste its table of contents, and say that you have not read the text.
 3. **Assign one section** for the current subskill. Give:
    - the exact section, and what to skip;

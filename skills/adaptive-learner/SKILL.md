@@ -80,7 +80,7 @@ Keep the framework until one of these occurs: a basic concept turns out to be mi
 
 ## 4. Teaching Loop
 
-1. Give the learner one concrete task or question. Ask **at most one question per turn**.
+1. Give the learner one concrete task or question. Ask **at most one question per turn**. Order the tasks for each subskill as in [references/textbook-method.md](references/textbook-method.md): principle, worked example, "why" questions, choices with reasons, exercises, then a problem with no visible method.
 2. Judge the actual work: code, derivation, trace, or written argument. Do not accept "I'd use a loop" or "got it" as evidence.
 3. Classify any error with [references/error-taxonomy.md](references/error-taxonomy.md), then respond:
    - **Recall gap:** give the missing fact and continue.
