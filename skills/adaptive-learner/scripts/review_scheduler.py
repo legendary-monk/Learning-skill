@@ -766,6 +766,24 @@ def sm2_update(ease_factor: float, interval_days: int, repetitions: int, quality
     return new_ef, new_interval, new_reps
 
 
+def pull_review_forward(ss: dict[str, Any], today: dt.date) -> bool:
+    """Make a subskill due by tomorrow. Return True if its review date moved.
+
+    A pass on a review that was pulled forward must not stretch the interval, because the
+    learner did not wait for the old one. Undo one SM-2 step, so that a pass restores the
+    earlier interval (within rounding) instead of growing it.
+    """
+    tomorrow = (today + dt.timedelta(days=1)).isoformat()
+    nrd = ss["next_review_date"]
+    if nrd is not None and nrd <= tomorrow:
+        return False
+    if nrd is not None and ss["repetitions"] > 0:
+        ss["repetitions"] -= 1
+        ss["interval_days"] = max(1, round(ss["interval_days"] / float(ss["ease_factor"])))
+    ss["next_review_date"] = tomorrow
+    return True
+
+
 def _require_valid_state(path: Path) -> tuple[dict[str, Any], bool]:
     state, is_json = load_state(path)
     _apply_legacy_defaults(state)
@@ -846,6 +864,15 @@ def cmd_record_check(args: argparse.Namespace) -> int:
     if args.integrative_topic_passed and not (passed and args.type == "integrative"):
         raise ValueError("--integrative-topic-passed requires --type integrative --passed true")
 
+    weak_prereqs = list(dict.fromkeys(args.weak_prereq or []))
+    if weak_prereqs and passed:
+        raise ValueError("--weak-prereq requires --passed false")
+    for prereq in weak_prereqs:
+        if prereq == slug or prereq not in state["subskills"]:
+            raise ValueError(f"--weak-prereq must name another subskill, got {prereq!r}")
+        if state["subskills"][prereq]["skipped"]:
+            raise ValueError(f"--weak-prereq {prereq!r} is marked skipped")
+
     check: dict[str, Any] = {
         "type": args.type,
         "date": today.isoformat(),
@@ -863,13 +890,22 @@ def cmd_record_check(args: argparse.Namespace) -> int:
     if passed and args.framework not in ss["effective_frameworks"]:
         ss["effective_frameworks"].append(args.framework)
 
-    new_ef, new_iv, new_reps = sm2_update(
-        float(ss["ease_factor"]), int(ss["interval_days"]), int(ss["repetitions"]), quality
+    # A pass before the due date is practice: it does not change the review schedule.
+    early_pass = (
+        passed
+        and ss["next_review_date"] is not None
+        and today < dt.date.fromisoformat(ss["next_review_date"])
     )
-    ss["ease_factor"] = new_ef
-    ss["interval_days"] = new_iv
-    ss["repetitions"] = new_reps
-    ss["next_review_date"] = (today + dt.timedelta(days=new_iv)).isoformat()
+    if not early_pass:
+        new_ef, new_iv, new_reps = sm2_update(
+            float(ss["ease_factor"]), int(ss["interval_days"]), int(ss["repetitions"]), quality
+        )
+        ss["ease_factor"] = new_ef
+        ss["interval_days"] = new_iv
+        ss["repetitions"] = new_reps
+        ss["next_review_date"] = (today + dt.timedelta(days=new_iv)).isoformat()
+
+    pulled = [p for p in weak_prereqs if pull_review_forward(state["subskills"][p], today)]
 
     event = "unchanged"
     if passed:
@@ -927,6 +963,8 @@ def cmd_record_check(args: argparse.Namespace) -> int:
         f"Recorded {args.type} check ({'PASS' if passed else 'FAIL'}, q={quality}) for {slug}: "
         f"level={ss['level']}/5 ({event}), next={ss['next_review_date']}, "
         f"interval={ss['interval_days']}d, EF={ss['ease_factor']}"
+        + (" (early pass: schedule unchanged)" if early_pass else "")
+        + (f", prerequisites due tomorrow: {', '.join(pulled)}" if pulled else "")
     )
     return 0
 
@@ -978,9 +1016,7 @@ def cmd_log_misconception(args: argparse.Namespace) -> int:
 
     # Bring the next review forward so the misconception is retested soon.
     ss = state["subskills"][slug]
-    tomorrow = (today + dt.timedelta(days=1)).isoformat()
-    if ss["next_review_date"] is None or ss["next_review_date"] > tomorrow:
-        ss["next_review_date"] = tomorrow
+    pull_review_forward(ss, today)
 
     state["error_counts"]["conceptual"] += 1
     state["updated_at"] = ts
@@ -1020,6 +1056,7 @@ def cmd_due_reviews(args: argparse.Namespace) -> int:
                     "level": ss["level"],
                     "next_review_date": nrd,
                     "days_overdue": days_overdue,
+                    "recent_notes": [c["note"] for c in ss["independent_checks"] if c.get("note")][-3:],
                     "misconceptions": [
                         m
                         for m in state["misconceptions"]
@@ -1039,6 +1076,8 @@ def cmd_due_reviews(args: argparse.Namespace) -> int:
                 f"  - {it['subskill']} (level {it['level']}/5, scheduled {it['next_review_date']}, "
                 f"overdue {it['days_overdue']}d)"
             )
+            for note in it["recent_notes"]:
+                print(f"      asked before: {note}")
             for m in it["misconceptions"]:
                 print(f"      {m['id']}: {m['flawed_model']} (trigger: {m['trigger']})")
     return 0
@@ -1069,6 +1108,12 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--framework", required=True, choices=VALID_FRAMEWORKS)
     pr.add_argument("--quality", type=int, choices=range(6), default=None)
     pr.add_argument("--note", default=None)
+    pr.add_argument(
+        "--weak-prereq",
+        action="append",
+        metavar="SLUG",
+        help="Prerequisite that a failed check exposed as weak; makes it due by tomorrow. Repeatable.",
+    )
     pr.add_argument("--no-drop", action="store_true", help="Do not decrement level on failed check.")
     pr.add_argument(
         "--integrative-topic-passed",

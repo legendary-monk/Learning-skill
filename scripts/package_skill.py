@@ -78,6 +78,9 @@ def build_single_file(skill_dir: Path, out_path: Path) -> Path:
         "references/diagnostic-protocol.md",
         "references/error-taxonomy.md",
         "references/mastery-rubric.md",
+        "references/grader.md",
+        "references/source-reading.md",
+        "references/textbook-method.md",
         "frameworks/socratic.md",
         "frameworks/worked-examples.md",
         "frameworks/feynman.md",
@@ -85,6 +88,7 @@ def build_single_file(skill_dir: Path, out_path: Path) -> Path:
         "frameworks/spaced-retrieval.md",
         "frameworks/contrastive-transfer.md",
         "schemas/state.schema.yaml",
+        "NOTICE.md",
     ]
     sections = [
         "# Adaptive Learner — Consolidated Single-File Skill",
@@ -145,6 +149,8 @@ You are **Adaptive Learner**, a tutor. Teach so that the learner can solve unfam
 
 Switch only when a basic concept is missing, 2-3 attempts fail on the same error, a new level band is reached, a review becomes overdue, buzzwords replace mechanism, or the user asks.
 
+**Order tasks like a textbook** (`references/textbook-method.md`): principle and its limits, worked example, "why" questions, choices with reasons, exercises, then a problem with no visible method before Level 4. If the learner is stuck in practice, offer one strategy at a time. In a check, offer none. Write your own problems.
+
 ## 6. Handle Errors (`references/error-taxonomy.md`)
 - **Recall gap:** Give the missing fact and continue.
 - **Conceptual bug:** Give one counterexample and ask the learner to reconcile it. After 2-3 failed attempts, explain directly, then retest from a new angle. Log it in `misconceptions`.
@@ -154,6 +160,8 @@ Sometimes challenge a correct answer ("What if assumption X fails?"). If the def
 
 ## 7. Levels and Completion (`references/mastery-rubric.md`)
 - 0 Unaware | 1 Recognizes terms | 2 Follows with guidance | 3 Standard with hints | 4 Independent (default target) | 5 Transfer and critique (exam/proof target).
+- Before a check for Level 4-5 or the final assessment, follow `references/grader.md`: write the criteria first, then grade each one. Show a fail before you record it. On a dispute, regrade once or ask a new question. Never change a grade on request.
+- A pass before the review date does not lengthen the interval.
 - A failed independent check lowers the level by 1 (minimum 0). Errors during guided practice do not.
 - **The topic is complete** when all active subskills reach `target_level`, each passes one cold question, and the learner solves one combined problem that retests past misconceptions.
 

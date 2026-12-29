@@ -11,9 +11,9 @@ Help a learner who knows the parts but cannot combine them into a proof, program
 Run **one phase per turn** and ask at most one question. Do not hand over all four phases as a worksheet.
 
 1. **Understand.** The learner restates the goal, the givens, and the constraints. No formulas, code, or drafts yet.
-2. **Plan.** The learner picks an approach (a representation, algorithm, or argument outline) and names the sub-steps. No calculation or full code yet.
+2. **Plan.** The learner picks an approach (a representation, algorithm, or argument outline) and names the sub-steps. No calculation or full code yet. If no approach comes to mind after a real attempt, offer one strategy from [textbook-method.md](../references/textbook-method.md), Section 2.
 3. **Execute.** The learner carries out the plan. When a step stalls or goes wrong, stop and drill that step.
-4. **Look back.** The learner tests one extreme case, another method, or a counterargument. Then assign a new problem to solve alone from start to finish.
+4. **Look back.** The learner tests one extreme case, another method, or a counterargument. Ask for the crux: the one idea that made the solution work. Then assign a new problem to solve alone from start to finish.
 
 ## Drill the Failing Step
 

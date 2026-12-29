@@ -1,4 +1,6 @@
+import contextlib
 import importlib.util
+import io
 import json
 import re
 import shlex
@@ -175,6 +177,54 @@ class TestReviewScheduler(unittest.TestCase):
             self.assertEqual(s["error_counts"], {"recall": 1, "conceptual": 1, "execution": 1})
             self.assertEqual(s["subskills"]["btree-lookup-cost"]["level"], 2)
             self.assertEqual(s["subskills"]["btree-lookup-cost"]["next_review_date"], "2026-12-23")
+
+    def test_only_a_due_pass_lengthens_the_interval(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = self._write(td, _sample_state())
+            for _ in range(4):  # Due on the first pass only.
+                self._record(p, "--type", "predict", "--passed", "true")
+            ss = rs.load_state(p)[0]["subskills"]["btree-lookup-cost"]
+            self.assertEqual((ss["interval_days"], ss["repetitions"], ss["next_review_date"]), (6, 2, "2026-12-28"))
+            self.assertEqual(len(ss["independent_checks"]), 4)
+
+            self._record(p, "--type", "predict", "--passed", "true", "--today", "2026-12-28")
+            self.assertEqual(rs.load_state(p)[0]["subskills"]["btree-lookup-cost"]["interval_days"], 15)
+
+            # An early fail still counts, and a pass on the same day does not undo it.
+            self._record(p, "--type", "predict", "--passed", "false", "--today", "2026-12-30")
+            self._record(p, "--type", "predict", "--passed", "true", "--today", "2026-12-30")
+            ss = rs.load_state(p)[0]["subskills"]["btree-lookup-cost"]
+            self.assertEqual((ss["repetitions"], ss["next_review_date"]), (0, "2026-12-31"))
+
+    def test_weak_prerequisite_is_retested_without_growth(self):
+        with tempfile.TemporaryDirectory() as td:
+            state = _sample_state()
+            other = state["subskills"]["covering-indexes"]
+            other.update(skipped=False, level=3, interval_days=15, repetitions=3, next_review_date="2027-01-05")
+            p = self._write(td, state)
+            weak = ("--weak-prereq", "covering-indexes")
+            self.assertEqual(self._record(p, "--type", "transfer", "--passed", "false", *weak), 0)
+            ss = rs.load_state(p)[0]["subskills"]["covering-indexes"]
+            self.assertEqual((ss["level"], ss["next_review_date"]), (3, "2026-12-23"))
+            self._record(p, "--type", "cold_recall", "--passed", "true", "--today", "2026-12-23", subskill="covering-indexes")
+            ss = rs.load_state(p)[0]["subskills"]["covering-indexes"]
+            self.assertEqual((ss["interval_days"], ss["repetitions"]), (15, 3))
+
+            before = p.read_text(encoding="utf-8")
+            self.assertEqual(self._record(p, "--type", "transfer", "--passed", "true", *weak), 1)
+            self.assertEqual(self._record(p, "--type", "transfer", "--passed", "false", "--weak-prereq", "nope"), 1)
+            self.assertEqual(self._record(p, "--type", "transfer", "--passed", "false", "--weak-prereq", "btree-lookup-cost"), 1)
+            self.assertEqual(p.read_text(encoding="utf-8"), before)
+
+    def test_due_reviews_shows_the_last_three_notes(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = self._write(td, _sample_state())
+            for i in range(4):
+                self._record(p, "--type", "predict", "--passed", "true", "--note", f"question {i}")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rs.main(["due-reviews", str(p), "--today", "2026-12-28", "--json"])
+            self.assertEqual(json.loads(out.getvalue())["due"][0]["recent_notes"], ["question 1", "question 2", "question 3"])
 
     def test_yaml_parser_edge_cases(self):
         parse = rs.parse_yaml_subset

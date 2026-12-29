@@ -14,7 +14,9 @@ Test old material **cold**, mixed with similar material, and just before it fade
 - **Ask for production, not recognition.** "How would you detect a cycle in a directed graph, and why is a plain visited set not enough?" is better than multiple choice or "Do you remember X?"
 - **Ask one question per turn.**
 - **Give no hints.** If the learner needs one, help them, but record the check as failed with `--quality 2`.
-- **Leave real time.** Prefer a later day. At minimum, put an unrelated topic in between. The scheduler accepts several checks on one day, but do not stack same-day checks to raise a level or stretch the interval.
+- **Leave real time.** Prefer a later day. At minimum, put an unrelated topic in between. A pass before the due date does not lengthen the interval, but it still counts toward a level, so do not stack same-day checks to raise one.
+
+- **Ask something new.** `due-reviews` lists what you asked before. Do not reuse or lightly reword it. Aim at what slipped last time.
 
 ## Mix Similar Problems
 
