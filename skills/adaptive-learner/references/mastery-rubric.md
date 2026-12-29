@@ -51,7 +51,9 @@ These **never** count as a passed check: "I get it now", agreement with your exp
 
 - Pass: `I` is 1 day, then 6 days, then `round(I × EF)`. Add 1 to `repetitions`.
 - Fail: `repetitions` is 0 and `I` is 1 day.
-- After every check: `EF = max(1.3, EF + 0.1 − (5 − q) × (0.08 + (5 − q) × 0.02))`. Calculate the new `I` with the old `EF`.
+- **Early pass:** a pass before `next_review_date` changes nothing in the schedule. It is still recorded and still counts toward promotion. Only a pass on or after the due date lengthens the interval. A fail always counts.
+- **Review pulled forward** by a misconception or a weak prerequisite: set `next_review_date` to tomorrow if it is later than that. If `repetitions` is above 0, subtract 1 and divide `I` by `EF` (round, minimum 1), so that the next pass restores the old interval instead of growing it.
+- After every check, except an early pass: `EF = max(1.3, EF + 0.1 − (5 − q) × (0.08 + (5 − q) × 0.02))`. Calculate the new `I` with the old `EF`.
 - `next_review_date` is today plus `I`.
 
 ## 4. Final Integrative Assessment

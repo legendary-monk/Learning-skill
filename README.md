@@ -9,11 +9,14 @@ An adaptive tutoring skill that follows the open **Agent Skills** specification.
   - *Local mode* (Claude Code, Antigravity, Codex): saves learner state in `.learn/<topic-slug>.yaml` and runs the SM-2 scheduler `scripts/review_scheduler.py`.
   - *Stateless chat mode* (Claude.ai, ChatGPT): prints portable YAML for `save state` and `resume from:`.
 - **Verifies before it promotes.** A level rises only after 2 or more passed checks since the last level change, including at least one `cold_recall` or `transfer` check. A topic is complete only after a final integrative assessment.
+- **Grades high-stakes checks separately.** Where the platform allows it, an agent that never saw the lesson grades the checks for Levels 4 and 5 and the final assessment.
+- **Rewards waiting, not cramming.** Only a pass on or after the due date lengthens a review interval.
 
 ```text
 skills/adaptive-learner/
 ├── SKILL.md                         # Entry point: triggers, routing, commands
 ├── CONSTITUTION.md                  # Priorities, tension rules, hard rules
+├── NOTICE.md                        # License of adapted third-party material
 ├── frameworks/
 │   ├── socratic.md                  # One guiding question at a time
 │   ├── worked-examples.md           # Full examples, then fading support
@@ -24,13 +27,15 @@ skills/adaptive-learner/
 ├── references/
 │   ├── diagnostic-protocol.md       # Subskill split & placement questions
 │   ├── error-taxonomy.md            # Error types, responses & logging
-│   └── mastery-rubric.md            # 0–5 scale, promotion gate, schedule & map
+│   ├── grader.md                    # Separate grader for high-stakes checks & disputes
+│   ├── mastery-rubric.md            # 0–5 scale, promotion gate, schedule & map
+│   └── source-reading.md            # Learning from a book, course or docs
 ├── schemas/
 │   └── state.schema.yaml            # Strict schema for .learn/*.yaml & chat state blocks
 ├── scripts/
 │   └── review_scheduler.py          # Stdlib-only SM-2 scheduler & state validator CLI
 └── evals/
-    └── scenarios.yaml               # 12 adversarial evaluation scenarios
+    └── scenarios.yaml               # 14 adversarial evaluation scenarios
 ```
 
 ## Installation
@@ -113,6 +118,10 @@ python3 skills/adaptive-learner/scripts/review_scheduler.py log-error .learn/top
 python3 skills/adaptive-learner/scripts/review_scheduler.py due-reviews .learn/topic.yaml
 python3 skills/adaptive-learner/scripts/review_scheduler.py render-map .learn/topic.yaml
 ```
+
+## Credits
+
+The separate grader, source reading, and early-pass and weak-prerequisite rules are adapted from [learning-system-template](https://github.com/RammohanSharmaGit/learning-system-template) (MIT). See [NOTICE.md](skills/adaptive-learner/NOTICE.md).
 
 ## Validation & Tests
 

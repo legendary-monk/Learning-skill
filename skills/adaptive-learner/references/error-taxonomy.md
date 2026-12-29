@@ -27,6 +27,7 @@ Checks and errors are separate records. `record-check` stores the result of an i
 | Execution slip | `log-error --type execution` |
 | Conceptual bug | `log-misconception` (adds 1 to `error_counts.conceptual` and schedules a review by tomorrow) |
 | Failed independent check | `record-check --passed false`, **plus** the matching row above |
+| Failed check caused by a weak earlier subskill | add `--weak-prereq <slug>` to that `record-check` |
 
 Errors during guided practice are normal. Log them, but do not call `record-check` for them: only an independent check may lower a level.
 

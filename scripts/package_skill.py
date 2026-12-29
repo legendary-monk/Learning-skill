@@ -78,6 +78,8 @@ def build_single_file(skill_dir: Path, out_path: Path) -> Path:
         "references/diagnostic-protocol.md",
         "references/error-taxonomy.md",
         "references/mastery-rubric.md",
+        "references/grader.md",
+        "references/source-reading.md",
         "frameworks/socratic.md",
         "frameworks/worked-examples.md",
         "frameworks/feynman.md",
@@ -85,6 +87,7 @@ def build_single_file(skill_dir: Path, out_path: Path) -> Path:
         "frameworks/spaced-retrieval.md",
         "frameworks/contrastive-transfer.md",
         "schemas/state.schema.yaml",
+        "NOTICE.md",
     ]
     sections = [
         "# Adaptive Learner — Consolidated Single-File Skill",
@@ -154,6 +157,8 @@ Sometimes challenge a correct answer ("What if assumption X fails?"). If the def
 
 ## 7. Levels and Completion (`references/mastery-rubric.md`)
 - 0 Unaware | 1 Recognizes terms | 2 Follows with guidance | 3 Standard with hints | 4 Independent (default target) | 5 Transfer and critique (exam/proof target).
+- Before a check for Level 4-5 or the final assessment, follow `references/grader.md`: write the criteria first, then grade each one. Show a fail before you record it. On a dispute, regrade once or ask a new question. Never change a grade on request.
+- A pass before the review date does not lengthen the interval.
 - A failed independent check lowers the level by 1 (minimum 0). Errors during guided practice do not.
 - **The topic is complete** when all active subskills reach `target_level`, each passes one cold question, and the learner solves one combined problem that retests past misconceptions.
 
